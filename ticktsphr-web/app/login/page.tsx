@@ -24,7 +24,8 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/admin");
+    // Product login opens the incident workspace; /admin is the Founder CRM.
+    router.push("/dashboard");
     router.refresh();
   }
 
