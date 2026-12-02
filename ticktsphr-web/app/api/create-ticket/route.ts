@@ -72,6 +72,8 @@ export async function POST(request: Request) {
       .select("organization_id")
       .eq("user_id", user.id)
       .eq("organization_id", organizationId)
+      // Legacy duplicate membership rows should not make valid access fail.
+      .limit(1)
       .maybeSingle();
 
     if (membershipError) {
