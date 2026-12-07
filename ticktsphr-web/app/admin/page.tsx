@@ -1,7 +1,5 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { getDemoRequests } from "@/lib/getDemoRequests";
-import { getContactRequests } from "@/lib/getContactRequests";
 import LogoutButton from "@/components/LogoutButton";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
@@ -49,8 +47,29 @@ export default async function AdminPage() {
 
   const organizationId = member?.organization_id;
 
-  const demoRequests = await getDemoRequests(organizationId);
-  const contactRequests = await getContactRequests(organizationId);
+  let demoQuery = supabase
+    .from("demo_requests")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  let contactQuery = supabase
+    .from("contact_requests")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (organizationId) {
+    demoQuery = demoQuery.eq("organization_id", organizationId);
+    contactQuery = contactQuery.eq("organization_id", organizationId);
+  }
+
+  const [{ data: demoData, error: demoError }, { data: contactData, error: contactError }] =
+    await Promise.all([demoQuery, contactQuery]);
+
+  if (demoError) console.error("Demo request query failed:", demoError.message);
+  if (contactError) console.error("Contact request query failed:", contactError.message);
+
+  const demoRequests = demoData || [];
+  const contactRequests = contactData || [];
 
   const totalDemoRequests = demoRequests.length;
   const totalContactRequests = contactRequests.length;
@@ -72,88 +91,58 @@ export default async function AdminPage() {
 
       <main className="min-h-screen bg-slate-950 text-white p-8">
         <div className="max-w-7xl mx-auto">
-          
           <div className="mb-10">
             <div className="flex justify-between items-start gap-4 mb-6">
               <div>
-                <p className="text-cyan-400 font-semibold mb-3">
-                  Founder CRM
-                </p>
-
+                <p className="text-cyan-400 font-semibold mb-3">Founder CRM</p>
                 <h1 className="text-5xl font-bold mb-4">
                   Lead Intelligence Dashboard
                 </h1>
-
                 <p className="text-slate-400">
                   Track demo requests, contact inquiries and website-generated leads
                   from one internal dashboard.
                 </p>
               </div>
-
               <LogoutButton />
             </div>
           </div>
 
-          {/* KPI Cards */}
           <div className="grid md:grid-cols-4 gap-6 mb-12">
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
               <p className="text-slate-400 mb-2">Demo Requests</p>
-              <h2 className="text-4xl font-bold text-cyan-400">
-                {totalDemoRequests}
-              </h2>
-              <p className="text-slate-500 text-sm mt-2">
-                Product demo leads
-              </p>
+              <h2 className="text-4xl font-bold text-cyan-400">{totalDemoRequests}</h2>
+              <p className="text-slate-500 text-sm mt-2">Product demo leads</p>
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
               <p className="text-slate-400 mb-2">Contact Requests</p>
-              <h2 className="text-4xl font-bold text-cyan-400">
-                {totalContactRequests}
-              </h2>
-              <p className="text-slate-500 text-sm mt-2">
-                General inquiries
-              </p>
+              <h2 className="text-4xl font-bold text-cyan-400">{totalContactRequests}</h2>
+              <p className="text-slate-500 text-sm mt-2">General inquiries</p>
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
               <p className="text-slate-400 mb-2">Total Leads</p>
-              <h2 className="text-4xl font-bold text-cyan-400">
-                {totalLeads}
-              </h2>
-              <p className="text-slate-500 text-sm mt-2">
-                Website generated
-              </p>
+              <h2 className="text-4xl font-bold text-cyan-400">{totalLeads}</h2>
+              <p className="text-slate-500 text-sm mt-2">Website generated</p>
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
               <p className="text-slate-400 mb-2">Lead Source</p>
-              <h2 className="text-3xl font-bold text-cyan-400">
-                Website
-              </h2>
-              <p className="text-slate-500 text-sm mt-2">
-                Organic SaaS funnel
-              </p>
+              <h2 className="text-3xl font-bold text-cyan-400">Website</h2>
+              <p className="text-slate-500 text-sm mt-2">Organic SaaS funnel</p>
             </div>
           </div>
 
-          {/* Latest Lead */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 mb-12">
             <div className="grid md:grid-cols-2 gap-8 items-center">
               <div>
-                <p className="text-cyan-400 font-semibold mb-3">
-                  Latest Lead
-                </p>
-
+                <p className="text-cyan-400 font-semibold mb-3">Latest Lead</p>
                 <h2 className="text-3xl font-bold mb-3">
                   {latestLead?.name || "No leads yet"}
                 </h2>
-
                 <p className="text-slate-400">
                   {latestLead
-                    ? `${latestLead.company || "Company not provided"} • ${
-                        latestLead.email || "Email not provided"
-                      }`
+                    ? `${latestLead.company || "Company not provided"} • ${latestLead.email || "Email not provided"}`
                     : "Once visitors submit demo or contact forms, the latest lead will appear here."}
                 </p>
               </div>
@@ -165,25 +154,18 @@ export default async function AdminPage() {
                     {latestLead ? formatDate(latestLead.created_at) : "N/A"}
                   </h3>
                 </div>
-
                 <div className="bg-slate-950 border border-slate-800 rounded-xl p-5">
                   <p className="text-slate-500 text-sm">Status</p>
-                  <h3 className="font-semibold mt-1 text-cyan-400">
-                    New Lead
-                  </h3>
+                  <h3 className="font-semibold mt-1 text-cyan-400">New Lead</h3>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Demo Requests */}
           <section className="mb-12">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-3xl font-bold">
-                  Recent Demo Requests
-                </h2>
-
+                <h2 className="text-3xl font-bold">Recent Demo Requests</h2>
                 <p className="text-slate-400 text-sm mt-1">
                   Leads who requested a Ticktsphr product demo.
                 </p>
@@ -202,7 +184,6 @@ export default async function AdminPage() {
                     <th className="p-4 text-left">Date</th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {demoRequests.length === 0 ? (
                     <tr>
@@ -221,9 +202,7 @@ export default async function AdminPage() {
                         <td className="p-4 text-cyan-400">{request.email}</td>
                         <td className="p-4">{request.role || "N/A"}</td>
                         <td className="p-4">{request.team_size || "N/A"}</td>
-                        <td className="p-4">
-                          {formatDate(request.created_at)}
-                        </td>
+                        <td className="p-4">{formatDate(request.created_at)}</td>
                       </tr>
                     ))
                   )}
@@ -232,13 +211,9 @@ export default async function AdminPage() {
             </div>
           </section>
 
-          {/* Contact Requests */}
           <section>
             <div className="mb-6">
-              <h2 className="text-3xl font-bold">
-                Recent Contact Requests
-              </h2>
-
+              <h2 className="text-3xl font-bold">Recent Contact Requests</h2>
               <p className="text-slate-400 text-sm mt-1">
                 General inquiries from the Contact page.
               </p>
@@ -255,7 +230,6 @@ export default async function AdminPage() {
                     <th className="p-4 text-left">Date</th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {contactRequests.length === 0 ? (
                     <tr>
@@ -275,9 +249,7 @@ export default async function AdminPage() {
                         <td className="p-4 max-w-md truncate">
                           {request.message || "N/A"}
                         </td>
-                        <td className="p-4">
-                          {formatDate(request.created_at)}
-                        </td>
+                        <td className="p-4">{formatDate(request.created_at)}</td>
                       </tr>
                     ))
                   )}
