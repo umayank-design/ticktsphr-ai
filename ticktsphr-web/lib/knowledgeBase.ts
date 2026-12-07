@@ -102,39 +102,27 @@ export async function saveResolutionToKnowledgeBase(
   return data;
 }
 
-export async function searchSimilarKnowledgeArticles(
-  searchText: string,
-  organizationId?: string
-) {
-  if (!searchText || searchText.trim() === "") {
-    return [];
-  }
-
-  let query = supabase
-    .from("knowledge_articles")
-    .select("*")
-    .or(
-      `title.ilike.%${searchText}%,problem_summary.ilike.%${searchText}%,resolution.ilike.%${searchText}%,root_cause.ilike.%${searchText}%`
-    )
-    .limit(5);
-
-  if (organizationId) {
-    query = query.eq("organization_id", organizationId);
-  }
-
-  const { data, error } = await query;
-
-  if (error) {
-    console.error("Semantic search error:", error.message);
-    return [];
-  }
-
-  return (data || []).map((article: any) => ({
-    ...article,
-    match_score: article.match_score || 80,
-  }));
+export async function searchSimilarKnowledgeArticles(searchText: string, organizationId: string) {
+  const normalized = searchText.trim();
+  if (!normalized) return { results: [], errors: [] as string[] };
+  if (!organizationId) return { results: [], errors: ["No organization is associated with this account."] };
+  const terms = Array.from(new Set(normalized.toLowerCase().match(/[a-z0-9]{3,}/g) || [])).slice(0, 10);
+  if (!terms.length) return { results: [], errors: ["Please enter a more descriptive search phrase."] };
+  const historicalFields = ["title", "description", "module", "probable_rca", "recommended_action", "resolver_team", "assigned_group"];
+  const articleFields = ["title", "problem_summary", "resolution", "root_cause"];
+  const historicalFilter = historicalFields.flatMap((field) => terms.map((term) => field + ".ilike.%"+term+"%")).join(",");
+  const articleFilter = articleFields.flatMap((field) => terms.map((term) => field + ".ilike.%"+term+"%")).join(",");
+  const [historicalResponse, articleResponse] = await Promise.all([
+    supabase.from("historical_tickets").select("id,ticket_number,title,description,priority,module,probable_rca,recommended_action,suggested_team,assigned_group,resolver_team").eq("organization_id", organizationId).or(historicalFilter).limit(100),
+    supabase.from("knowledge_articles").select("id,title,problem_summary,resolution,root_cause,category,source_ticket_id").eq("organization_id", organizationId).or(articleFilter).limit(100),
+  ]);
+  const errors = [historicalResponse.error, articleResponse.error].filter(Boolean).map((error) => error!.message);
+  const score = (values: unknown[]) => { const haystack = values.filter(Boolean).join(" ").toLowerCase(); const matched = terms.filter((term) => haystack.includes(term)).length; return Math.round((matched / terms.length) * 100); };
+  const historical = (historicalResponse.data || []).map((ticket: any) => ({ id: "historical-" + ticket.id, record_type: "Historical Incident", title: ticket.title || ticket.ticket_number || "Historical incident", description: ticket.description || "", category: ticket.module || "Historical", priority: ticket.priority, root_cause: ticket.probable_rca, resolution: ticket.recommended_action || "No recommended action recorded.", suggested_team: ticket.suggested_team || ticket.resolver_team || ticket.assigned_group, source_ticket_number: ticket.ticket_number, match_score: score([ticket.title,ticket.description,ticket.module,ticket.probable_rca,ticket.recommended_action,ticket.suggested_team,ticket.assigned_group,ticket.resolver_team]) }));
+  const articles = (articleResponse.data || []).map((article: any) => ({ id: "article-" + article.id, article_id: article.id, record_type: "Knowledge Article", title: article.title || "Knowledge article", description: article.problem_summary || "", category: article.category || "General", root_cause: article.root_cause, resolution: article.resolution || "No resolution recorded.", source_ticket_id: article.source_ticket_id, match_score: score([article.title,article.problem_summary,article.resolution,article.root_cause]) }));
+  const results = [...historical, ...articles].filter((item) => item.match_score > 0).sort((a, b) => b.match_score - a.match_score).slice(0, 20);
+  return { results, errors };
 }
-
 export async function incrementKnowledgeUsage(id: string) {
   const article = await getKnowledgeArticleById(id);
 
