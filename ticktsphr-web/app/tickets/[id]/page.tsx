@@ -145,7 +145,7 @@ export default function TicketDetails() {
         </div>
 
         <Link
-          href="/knowledge-search"
+          href="/knowledge/search"
           className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg"
         >
           AI Knowledge Search
