@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 type SourceType = "historical_ticket" | "knowledge_article";
-type SourceRecord = Record<string, unknown> & { id: string };
+type SourceRecord = Record<string, unknown> & { id: string | number };
 
 function authorized(request: Request): boolean {
   const expected = process.env.KNOWLEDGE_INGESTION_SECRET;
@@ -118,13 +118,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unable to read " + sourceType + " source records" }, { status: 500 });
     }
 
-    const records = (data || []) as SourceRecord[];
+    // Supabase's generated select parser cannot infer the dynamic column list;
+    // the selected fields above are deliberately controlled by this route.
+    const records = (data || []) as unknown as SourceRecord[];
     const prepared = records
       .map((record) => ({ record, content: buildContent(record, sourceType) }))
       .filter((item) => item.content.length > 0);
 
-    // Keep provider requests bounded; the endpoint processes at most 100 source
-    // rows per call and makes one embeddings request for this source page.
     if (prepared.length) {
       const embeddingResponse = await openai.embeddings.create({
         model: "text-embedding-3-small",
