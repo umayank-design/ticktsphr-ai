@@ -21,8 +21,8 @@ export default function ExecutiveSummaryPanel({
 
   const slaRiskTickets = tickets.filter(
     (ticket) =>
-      ticket.priority === "P1" ||
-      ticket.priority === "P2"
+      (ticket.priority === "P1" || ticket.priority === "P2") &&
+      ticket.status !== "Resolved"
   ).length;
 
   const categoryCounts = tickets.reduce((acc: any, ticket: any) => {
