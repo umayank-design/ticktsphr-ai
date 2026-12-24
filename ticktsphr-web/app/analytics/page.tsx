@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getTickets } from "@/lib/getTickets";
+import { supabase } from "@/lib/supabase";
+import { getCurrentOrganization } from "@/lib/getCurrentOrganization";
 import TicketTrendChart from "@/components/TicketTrendChart";
 
 export default function AnalyticsPage() {
@@ -10,7 +12,11 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     async function loadTickets() {
-      const data = await getTickets();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const organization = await getCurrentOrganization(user.id);
+      if (!organization?.organization_id) return;
+      const data = await getTickets(organization.organization_id);
       setTickets(data);
     }
 
