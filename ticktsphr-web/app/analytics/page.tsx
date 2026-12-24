@@ -32,19 +32,13 @@ export default function AnalyticsPage() {
   ];
 
 
-  const totalTickets = tickets.length;
-  const openTickets = tickets.filter((t) => t.status === "Open").length;
-  const resolvedTickets = tickets.filter((t) => t.status === "Resolved").length;
-  const highPriority = tickets.filter(
-    (t) => t.priority === "P1" || t.priority === "P2"
+  const ticketMetrics = getTicketMetrics(tickets);
+  const { totalTickets, openTickets, resolvedTickets } = ticketMetrics;
+  const highPriority = ticketMetrics.highPriorityTickets;
+  const slaRisk = ticketMetrics.slaRiskTickets;
+  const criticalOpen = tickets.filter(
+    (t) => t.priority === "P1" && t.status !== "Resolved"
   ).length;
-  const slaRisk = tickets.filter(
-  (t) => t.priority === "P1" && t.status === "Open"
-).length;
-
-const criticalOpen = tickets.filter(
-  (t) => t.priority === "P1"
-).length;
 
 const potentialBreach = Math.ceil(slaRisk * 0.4);
 
