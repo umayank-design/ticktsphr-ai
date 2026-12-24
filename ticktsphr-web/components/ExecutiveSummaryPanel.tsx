@@ -1,5 +1,7 @@
 "use client";
 
+import { getTicketMetrics } from "@/lib/ticketMetrics";
+
 interface ExecutiveSummaryProps {
   tickets: any[];
   articles: any[];
@@ -9,21 +11,12 @@ export default function ExecutiveSummaryPanel({
   tickets,
   articles,
 }: ExecutiveSummaryProps) {
-  const totalTickets = tickets.length;
-
-  const openTickets = tickets.filter(
-    (ticket) => ticket.status === "Open"
-  ).length;
-
-  const resolvedTickets = tickets.filter(
-    (ticket) => ticket.status === "Resolved"
-  ).length;
-
-  const slaRiskTickets = tickets.filter(
-    (ticket) =>
-      (ticket.priority === "P1" || ticket.priority === "P2") &&
-      ticket.status !== "Resolved"
-  ).length;
+  const {
+    totalTickets,
+    openTickets,
+    resolvedTickets,
+    slaRiskTickets,
+  } = getTicketMetrics(tickets);
 
   const categoryCounts = tickets.reduce((acc: any, ticket: any) => {
     const category = ticket.category || "General";

@@ -11,6 +11,7 @@ import AIAdoptionTrend from "@/components/AIAdoptionTrend";
 import PredictiveForecast from "@/components/PredictiveForecast";
 import CustomerHealthDashboard from "@/components/CustomerHealthDashboard";
 import ExportExecutiveReport from "@/components/ExportExecutiveReport";
+import { getTicketMetrics } from "@/lib/ticketMetrics";
 
 export default function ExecutiveCommandCenterPage() {
   const [tickets, setTickets] = useState<any[]>([]);
@@ -52,29 +53,18 @@ export default function ExecutiveCommandCenterPage() {
     ((previousMTTR - currentMTTR) / previousMTTR) * 100
   );
 
-  const ticketsAutoResolved = tickets.filter(
-    (t) => t.status === "Resolved"
-  ).length;
+  const {
+    totalTickets,
+    openTickets,
+    resolvedTickets,
+    highPriorityTickets,
+    slaRiskTickets,
+    resolutionRate,
+  } = getTicketMetrics(tickets);
 
-  const avgMinutesSaved = 18;
-
-  const hoursSaved = Math.round(
-    (ticketsAutoResolved * avgMinutesSaved) / 60
-  );
-
-  const hourlyCost = 1200;
-  const costSaved = hoursSaved * hourlyCost;
-
-  const totalTickets = tickets.length;
-
-  const resolvedTickets = tickets.filter(
-    (t) => t.status === "Resolved"
-  ).length;
-
-  const resolutionRate =
-    totalTickets > 0
-      ? Math.round((resolvedTickets / totalTickets) * 100)
-      : 0;
+  // No verified time/cost baseline is stored yet; do not claim measured savings.
+  const hoursSaved: number | null = null;
+  const costSaved: number | null = null;
 
   const knowledgeReuse =
     articles.length > 0 ? Math.min(95, articles.length * 5) : 0;
@@ -163,11 +153,11 @@ export default function ExecutiveCommandCenterPage() {
             </p>
 
             <h2 className="text-3xl font-bold text-yellow-400 mt-2">
-              {hoursSaved} hrs
+              {hoursSaved === null ? "Not measured" : `${hoursSaved} hrs`}
             </h2>
 
             <p className="text-slate-400 text-sm mt-2">
-              Based on resolved tickets
+              Requires a measured baseline
             </p>
           </div>
 
@@ -177,11 +167,11 @@ export default function ExecutiveCommandCenterPage() {
             </p>
 
             <h2 className="text-3xl font-bold text-purple-400 mt-2">
-              ₹{costSaved.toLocaleString()}
+              {costSaved === null ? "Not measured" : `₹${costSaved.toLocaleString()}`}
             </h2>
 
             <p className="text-green-400 text-sm mt-2">
-              AI-driven efficiency
+              Requires verified cost inputs
             </p>
           </div>
         </section>
@@ -249,6 +239,21 @@ export default function ExecutiveCommandCenterPage() {
             <span>75</span>
             <span>100</span>
           </div>
+        </section>
+
+        <section className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          {[
+            ["Total Tickets", totalTickets],
+            ["Open Tickets", openTickets],
+            ["Resolved Tickets", resolvedTickets],
+            ["High Priority (P1/P2)", highPriorityTickets],
+            ["SLA Risk (unresolved P1/P2)", slaRiskTickets],
+          ].map(([label, value]) => (
+            <div key={label} className="bg-slate-900 border border-slate-800 rounded-xl p-5">
+              <p className="text-slate-400 text-sm">{label}</p>
+              <p className="text-3xl font-bold text-cyan-400 mt-2">{value}</p>
+            </div>
+          ))}
         </section>
 
         <ExecutiveScorecard tickets={tickets} articles={articles} />

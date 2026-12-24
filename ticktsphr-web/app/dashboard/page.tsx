@@ -14,6 +14,7 @@ import ResolutionLeaderboard from "@/components/ResolutionLeaderboard";
 import MTTRReductionDashboard from "@/components/MTTRReductionDashboard";
 import CostSavingsDashboard from "@/components/CostSavingsDashboard";
 import { getCurrentOrganization } from "@/lib/getCurrentOrganization";
+import { getTicketMetrics } from "@/lib/ticketMetrics";
 // import MostReusedResolutionLeaderboard from "@/components/MostReusedResolutionLeaderboard";
 
 export default function DashboardPage() {
@@ -52,10 +53,12 @@ const organizationId = org.organization_id;
     loadData();
   }, []);
 
-  const totalTickets = tickets.length;
-  const openTickets = tickets.filter((t) => t.status === "Open").length;
-  const resolvedTickets = tickets.filter((t) => t.status === "Resolved").length;
-  const p2Tickets = tickets.filter((t) => t.priority === "P2").length;
+  const {
+    totalTickets,
+    openTickets,
+    resolvedTickets,
+    highPriorityTickets: p2Tickets,
+  } = getTicketMetrics(tickets);
 
   const categoryCounts = tickets.reduce((acc: any, ticket: any) => {
     const category = ticket.category || "General IT";
@@ -87,7 +90,7 @@ const organizationId = org.organization_id;
     { title: "Total Tickets", value: totalTickets },
     { title: "Open Tickets", value: openTickets },
     { title: "Resolved Tickets", value: resolvedTickets },
-    { title: "High Priority", value: p2Tickets },
+    { title: "High Priority (P1/P2)", value: p2Tickets },
   ];
 
   return (
