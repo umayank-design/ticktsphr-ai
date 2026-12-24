@@ -11,6 +11,7 @@ import AIAdoptionTrend from "@/components/AIAdoptionTrend";
 import PredictiveForecast from "@/components/PredictiveForecast";
 import CustomerHealthDashboard from "@/components/CustomerHealthDashboard";
 import ExportExecutiveReport from "@/components/ExportExecutiveReport";
+import { getTicketMetrics } from "@/lib/ticketMetrics";
 
 export default function ExecutiveCommandCenterPage() {
   const [tickets, setTickets] = useState<any[]>([]);
