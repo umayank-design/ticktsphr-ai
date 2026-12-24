@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { getTickets } from "@/lib/getTickets";
 import { getKnowledgeAnalytics } from "@/lib/knowledgeBase";
+import { getCurrentOrganization } from "@/lib/getCurrentOrganization";
 import ExecutiveScorecard from "@/components/ExecutiveScorecard";
 import AIAdoptionTrend from "@/components/AIAdoptionTrend";
 import PredictiveForecast from "@/components/PredictiveForecast";
@@ -25,7 +26,12 @@ export default function ExecutiveCommandCenterPage() {
         return;
       }
 
-      const organizationId = "c5191970-2ce2-498f-8d2b-6193db93a575";
+      const organization = await getCurrentOrganization(user.id);
+      if (!organization?.organization_id) {
+        console.error("No unique organization found for signed-in user");
+        return;
+      }
+      const organizationId = organization.organization_id;
 
       const ticketData = await getTickets(organizationId);
       setTickets(ticketData || []);
