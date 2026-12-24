@@ -6,6 +6,7 @@ import { getTickets } from "@/lib/getTickets";
 import { supabase } from "@/lib/supabase";
 import { getCurrentOrganization } from "@/lib/getCurrentOrganization";
 import TicketTrendChart from "@/components/TicketTrendChart";
+import { getTicketMetrics } from "@/lib/ticketMetrics";
 
 export default function AnalyticsPage() {
   const [tickets, setTickets] = useState<any[]>([]);
