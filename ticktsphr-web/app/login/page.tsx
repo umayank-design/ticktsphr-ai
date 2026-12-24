@@ -24,8 +24,18 @@ export default function LoginPage() {
       return;
     }
 
-    // Product login opens the incident workspace; /admin is the Founder CRM.
-    router.push("/dashboard");
+    // Honor the protected page that sent the user to login, but only allow
+    // same-origin relative paths to prevent an open-redirect vulnerability.
+    const requestedPath = new URLSearchParams(window.location.search).get("next");
+    const destination =
+      requestedPath &&
+      requestedPath.startsWith("/") &&
+      !requestedPath.startsWith("//") &&
+      requestedPath !== "/login"
+        ? requestedPath
+        : "/dashboard";
+
+    router.replace(destination);
     router.refresh();
   }
 
