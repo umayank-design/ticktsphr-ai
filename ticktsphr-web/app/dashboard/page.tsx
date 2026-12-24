@@ -14,6 +14,7 @@ import ResolutionLeaderboard from "@/components/ResolutionLeaderboard";
 import MTTRReductionDashboard from "@/components/MTTRReductionDashboard";
 import CostSavingsDashboard from "@/components/CostSavingsDashboard";
 import { getCurrentOrganization } from "@/lib/getCurrentOrganization";
+import { getTicketMetrics } from "@/lib/ticketMetrics";
 // import MostReusedResolutionLeaderboard from "@/components/MostReusedResolutionLeaderboard";
 
 export default function DashboardPage() {
