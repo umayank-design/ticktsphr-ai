@@ -1,5 +1,7 @@
 "use client";
 
+import { getTicketMetrics } from "@/lib/ticketMetrics";
+
 interface ExecutiveSummaryProps {
   tickets: any[];
   articles: any[];
