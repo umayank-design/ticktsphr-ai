@@ -64,7 +64,6 @@ export default function ExecutiveCommandCenterPage() {
 
   // No verified time/cost baseline is stored yet; do not claim measured savings.
   const hoursSaved: number | null = null;
-  const costSaved: number | null = null;
 
   const knowledgeReuse =
     articles.length > 0 ? Math.min(95, articles.length * 5) : 0;
@@ -167,7 +166,7 @@ export default function ExecutiveCommandCenterPage() {
             </p>
 
             <h2 className="text-3xl font-bold text-purple-400 mt-2">
-              {costSaved === null ? "Not measured" : `₹${costSaved.toLocaleString()}`}
+              Not measured
             </h2>
 
             <p className="text-green-400 text-sm mt-2">
